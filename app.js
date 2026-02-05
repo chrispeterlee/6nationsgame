@@ -177,7 +177,7 @@ async function loadCurrentRound() {
     roundsDiv.innerHTML = '';
     
     if (!snapshot.exists()) {
-        roundsDiv.innerHTML = '<p>No active round at the moment. Check back soon!</p>';
+        roundsDiv.innerHTML = '<div class="info-box">📅 No active round at the moment. The admin will post the next round soon. Check back later!</div>';
         document.getElementById('submitPicksBtn').classList.add('hidden');
         return;
     }
@@ -194,7 +194,7 @@ async function loadCurrentRound() {
     });
     
     if (!openRound) {
-        roundsDiv.innerHTML = '<p>No active round at the moment. Check back soon!</p>';
+        roundsDiv.innerHTML = '<div class="info-box">📅 No active round at the moment. The admin will post the next round soon. Check back later!</div>';
         document.getElementById('submitPicksBtn').classList.add('hidden');
         return;
     }
@@ -257,7 +257,7 @@ async function loadCurrentRound() {
     });
     
     if (hasSubmitted) {
-        roundsDiv.innerHTML += '<p style="color: #28a745; font-weight: bold; margin-top: 1rem;">✓ You have submitted your picks for this round!</p>';
+        roundsDiv.innerHTML += '<div class="success-message">✓ You have submitted your picks for this round! Results will be posted after the matches.</div>';
         document.getElementById('submitPicksBtn').classList.add('hidden');
     } else {
         document.getElementById('submitPicksBtn').classList.remove('hidden');
@@ -495,7 +495,7 @@ async function loadRoundHistory() {
     historyDiv.innerHTML = `<h3>Round ${round.roundNumber}</h3>`;
     
     if (round.status === 'open') {
-        historyDiv.innerHTML += '<p>This round is still in progress.</p>';
+        historyDiv.innerHTML += '<div class="info-box">⏳ This round is still in progress. Results will appear here once the admin enters the final scores.</div>';
         return;
     }
     

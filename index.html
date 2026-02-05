@@ -49,6 +49,35 @@
         </nav>
 
         <div class="container">
+            <!-- Welcome Message for New Users -->
+            <div id="welcomeMessage" class="section" style="background: linear-gradient(135deg, #2C1B47 0%, #4A2C6B 100%); color: white; border-left: 5px solid #FFD700;">
+                <h2 style="color: #FFD700;">Welcome to 6 Nations Predictions! 🏆</h2>
+                <div style="line-height: 1.8;">
+                    <p style="margin-bottom: 1rem;"><strong>How to Play:</strong></p>
+                    <ol style="margin-left: 1.5rem; margin-bottom: 1.5rem;">
+                        <li style="margin-bottom: 0.5rem;"><strong>View the Matches:</strong> Each round has 3 matches with a spread for each game</li>
+                        <li style="margin-bottom: 0.5rem;"><strong>Make Your Picks:</strong> Choose which team you think will win (considering the spread)</li>
+                        <li style="margin-bottom: 0.5rem;"><strong>Confidence Pick:</strong> Select ONE match as your confidence pick - it's worth double points!</li>
+                        <li style="margin-bottom: 0.5rem;"><strong>Submit:</strong> Lock in your picks before the matches start</li>
+                        <li style="margin-bottom: 0.5rem;"><strong>Watch & Wait:</strong> After the matches, the admin enters scores and points are calculated automatically</li>
+                    </ol>
+                    <p style="margin-bottom: 1rem;"><strong>Scoring:</strong></p>
+                    <ul style="margin-left: 1.5rem; margin-bottom: 1.5rem;">
+                        <li style="margin-bottom: 0.5rem;">✅ Correct pick = <strong>1 point</strong></li>
+                        <li style="margin-bottom: 0.5rem;">⭐ Correct confidence pick = <strong>2 points</strong></li>
+                    </ul>
+                    <p style="margin-bottom: 1rem;"><strong>Understanding the Spread:</strong></p>
+                    <p style="margin-bottom: 0.5rem; padding: 1rem; background: rgba(255,255,255,0.1); border-radius: 8px;">
+                        The spread is added to the home team's score. <strong>Example:</strong> Ireland vs England with a spread of +5.5 for Ireland. 
+                        Final score: Ireland 20, England 18. With the spread: Ireland gets 20 + 5.5 = 25.5. 
+                        Ireland wins! (25.5 > 18)
+                    </p>
+                    <p style="margin-top: 1.5rem; padding: 1rem; background: rgba(255, 215, 0, 0.2); border-radius: 8px; border-left: 4px solid #FFD700;">
+                        💡 <strong>Strategy Tip:</strong> Use your confidence pick on the match you're most certain about. Choose wisely - it could make or break your round!
+                    </p>
+                </div>
+            </div>
+
             <!-- Admin Controls (only visible to admin) -->
             <div id="adminControls" class="hidden">
                 <div class="admin-section">
@@ -87,14 +116,21 @@
 
             <!-- Current Round -->
             <div id="currentRound" class="section">
-                <h2>Current Round</h2>
+                <h2>Make Your Picks</h2>
+                <p style="color: #666; margin-bottom: 1rem; line-height: 1.6;">
+                    Pick the team you think will win each match (factoring in the spread). 
+                    Remember to select ONE match as your confidence pick for double points! ⭐
+                </p>
                 <div id="roundMatches"></div>
-                <button id="submitPicksBtn" onclick="submitPicks()" class="hidden">Submit Picks</button>
+                <button id="submitPicksBtn" onclick="submitPicks()" class="hidden">Submit My Picks</button>
             </div>
 
             <!-- Leaderboard -->
             <div id="leaderboard" class="section">
                 <h2>Leaderboard</h2>
+                <p style="color: #666; margin-bottom: 1rem;">
+                    Live standings across all rounds. The champion will be crowned at the end of the tournament!
+                </p>
                 <table id="leaderboardTable">
                     <thead>
                         <tr>
@@ -111,6 +147,9 @@
             <!-- Round History -->
             <div id="roundHistory" class="section">
                 <h2>Past Rounds</h2>
+                <p style="color: #666; margin-bottom: 1rem;">
+                    Review completed rounds to see final scores, all picks, and who scored the points.
+                </p>
                 <select id="historyRoundSelect" onchange="loadRoundHistory()">
                     <option value="">Select a round</option>
                 </select>

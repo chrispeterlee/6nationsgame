@@ -3,7 +3,7 @@
 const firebaseConfig = {
     apiKey: "AIzaSyA_-XOWSAbGQV6SKGpppPUCCgdN8TfzRUM",
     authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-    databaseURL: "https://nations-predictions-default-rtdb.firebaseio.com",
+    databaseURL: "https://nations-predictions-default-rtdb.europe-west1.firebasedatabase.app",
     projectId: "nations-predictions",
     storageBucket: "nations-predictions.appspot.com",
     messagingSenderId: "963077035791",

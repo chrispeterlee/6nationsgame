@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>6 Nations Prediction Game</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen" class="screen">
+        <div class="container">
+            <h1>🏉 6 Nations Prediction Game</h1>
+            <div class="login-box">
+                <h2>Login</h2>
+                <input type="email" id="loginEmail" placeholder="Email">
+                <input type="password" id="loginPassword" placeholder="Password">
+                <button onclick="login()">Login</button>
+                <p class="switch-auth">Don't have an account? <a href="#" onclick="showSignup()">Sign up</a></p>
+                <div id="loginError" class="error"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Signup Screen -->
+    <div id="signupScreen" class="screen hidden">
+        <div class="container">
+            <h1>🏉 6 Nations Prediction Game</h1>
+            <div class="login-box">
+                <h2>Create Account</h2>
+                <input type="text" id="signupUsername" placeholder="Display Name">
+                <input type="email" id="signupEmail" placeholder="Email">
+                <input type="password" id="signupPassword" placeholder="Password">
+                <button onclick="signup()">Sign Up</button>
+                <p class="switch-auth">Already have an account? <a href="#" onclick="showLogin()">Login</a></p>
+                <div id="signupError" class="error"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Screen -->
+    <div id="appScreen" class="screen hidden">
+        <nav>
+            <h1>🏉 6 Nations Predictions</h1>
+            <div class="nav-right">
+                <span id="currentUser"></span>
+                <button onclick="logout()" class="btn-secondary">Logout</button>
+            </div>
+        </nav>
+
+        <div class="container">
+            <!-- Admin Controls (only visible to admin) -->
+            <div id="adminControls" class="hidden">
+                <div class="admin-section">
+                    <h2>Admin: Create New Round</h2>
+                    <div class="create-round">
+                        <input type="number" id="roundNumber" placeholder="Round Number" min="1" max="5">
+                        <div class="match-inputs">
+                            <h3>Match 1</h3>
+                            <input type="text" id="match1Home" placeholder="Home Team">
+                            <input type="text" id="match1Away" placeholder="Away Team">
+                            <input type="number" id="match1Spread" placeholder="Spread" step="0.5">
+                            
+                            <h3>Match 2</h3>
+                            <input type="text" id="match2Home" placeholder="Home Team">
+                            <input type="text" id="match2Away" placeholder="Away Team">
+                            <input type="number" id="match2Spread" placeholder="Spread" step="0.5">
+                            
+                            <h3>Match 3</h3>
+                            <input type="text" id="match3Home" placeholder="Home Team">
+                            <input type="text" id="match3Away" placeholder="Away Team">
+                            <input type="number" id="match3Spread" placeholder="Spread" step="0.5">
+                        </div>
+                        <button onclick="createRound()">Create Round</button>
+                    </div>
+
+                    <div class="enter-scores">
+                        <h2>Enter Scores for Current Round</h2>
+                        <select id="scoreRoundSelect" onchange="loadRoundForScoring()">
+                            <option value="">Select Round</option>
+                        </select>
+                        <div id="scoreInputs"></div>
+                        <button onclick="enterScores()" id="enterScoresBtn" class="hidden">Calculate Results</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Current Round -->
+            <div id="currentRound" class="section">
+                <h2>Current Round</h2>
+                <div id="roundMatches"></div>
+                <button id="submitPicksBtn" onclick="submitPicks()" class="hidden">Submit Picks</button>
+            </div>
+
+            <!-- Leaderboard -->
+            <div id="leaderboard" class="section">
+                <h2>Leaderboard</h2>
+                <table id="leaderboardTable">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Player</th>
+                            <th>Points</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboardBody">
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Round History -->
+            <div id="roundHistory" class="section">
+                <h2>Past Rounds</h2>
+                <select id="historyRoundSelect" onchange="loadRoundHistory()">
+                    <option value="">Select a round</option>
+                </select>
+                <div id="historyContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    
+    <!-- Your Firebase Config -->
+    <script src="firebase-config.js"></script>
+    
+    <!-- Main App Logic -->
+    <script src="app.js"></script>
+</body>
+</html>

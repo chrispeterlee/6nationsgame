@@ -1,0 +1,378 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    color: #333;
+}
+
+.screen {
+    min-height: 100vh;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* Navigation */
+nav {
+    background: white;
+    padding: 1rem 2rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+nav h1 {
+    color: #667eea;
+    font-size: 1.5rem;
+}
+
+.nav-right {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+/* Container */
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem;
+}
+
+/* Login/Signup */
+.login-box {
+    background: white;
+    padding: 2rem;
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    max-width: 400px;
+    margin: 2rem auto;
+}
+
+.login-box h2 {
+    margin-bottom: 1.5rem;
+    color: #667eea;
+}
+
+.login-box input {
+    width: 100%;
+    padding: 0.75rem;
+    margin-bottom: 1rem;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    font-size: 1rem;
+}
+
+.login-box button {
+    width: 100%;
+    padding: 0.75rem;
+    background: #667eea;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background 0.3s;
+}
+
+.login-box button:hover {
+    background: #5568d3;
+}
+
+.switch-auth {
+    text-align: center;
+    margin-top: 1rem;
+    color: #666;
+}
+
+.switch-auth a {
+    color: #667eea;
+    text-decoration: none;
+}
+
+.error {
+    color: #e74c3c;
+    margin-top: 1rem;
+    text-align: center;
+}
+
+/* Sections */
+.section {
+    background: white;
+    padding: 2rem;
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    margin-bottom: 2rem;
+}
+
+.section h2 {
+    color: #667eea;
+    margin-bottom: 1.5rem;
+}
+
+/* Matches Display */
+.match {
+    border: 2px solid #e0e0e0;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    border-radius: 8px;
+    background: #f9f9f9;
+}
+
+.match-header {
+    font-weight: bold;
+    margin-bottom: 0.5rem;
+    color: #667eea;
+}
+
+.match-teams {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0.5rem 0;
+    font-size: 1.1rem;
+}
+
+.team {
+    flex: 1;
+}
+
+.vs {
+    padding: 0 1rem;
+    color: #999;
+}
+
+.spread {
+    color: #764ba2;
+    font-weight: bold;
+    margin: 0.5rem 0;
+}
+
+.pick-options {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.pick-options label {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+}
+
+.confidence-pick {
+    margin-top: 1rem;
+    padding: 0.5rem;
+    background: #fff3cd;
+    border-radius: 5px;
+}
+
+.confidence-pick label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+}
+
+/* Buttons */
+button {
+    padding: 0.75rem 1.5rem;
+    background: #667eea;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background 0.3s;
+}
+
+button:hover {
+    background: #5568d3;
+}
+
+.btn-secondary {
+    background: #6c757d;
+}
+
+.btn-secondary:hover {
+    background: #5a6268;
+}
+
+#submitPicksBtn {
+    width: 100%;
+    margin-top: 1rem;
+    padding: 1rem;
+    font-size: 1.1rem;
+    background: #28a745;
+}
+
+#submitPicksBtn:hover {
+    background: #218838;
+}
+
+/* Leaderboard */
+#leaderboardTable {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+#leaderboardTable th {
+    background: #667eea;
+    color: white;
+    padding: 1rem;
+    text-align: left;
+}
+
+#leaderboardTable td {
+    padding: 1rem;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+#leaderboardTable tr:hover {
+    background: #f5f5f5;
+}
+
+/* Admin Section */
+.admin-section {
+    background: #fff3cd;
+    padding: 2rem;
+    border-radius: 10px;
+    margin-bottom: 2rem;
+}
+
+.admin-section h2 {
+    color: #856404;
+}
+
+.create-round input,
+.create-round select {
+    width: 100%;
+    padding: 0.5rem;
+    margin-bottom: 1rem;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+}
+
+.match-inputs {
+    background: white;
+    padding: 1rem;
+    border-radius: 5px;
+    margin: 1rem 0;
+}
+
+.match-inputs h3 {
+    color: #667eea;
+    margin-top: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.match-inputs h3:first-child {
+    margin-top: 0;
+}
+
+.enter-scores {
+    margin-top: 2rem;
+}
+
+.score-input-group {
+    background: white;
+    padding: 1rem;
+    border-radius: 5px;
+    margin: 1rem 0;
+}
+
+.score-input-group h3 {
+    color: #667eea;
+    margin-bottom: 0.5rem;
+}
+
+.score-inputs {
+    display: flex;
+    gap: 1rem;
+}
+
+.score-inputs input {
+    flex: 1;
+    padding: 0.5rem;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+}
+
+/* Round History */
+#historyRoundSelect,
+#scoreRoundSelect {
+    width: 100%;
+    padding: 0.75rem;
+    margin-bottom: 1rem;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    font-size: 1rem;
+}
+
+.history-match {
+    background: #f9f9f9;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    border-radius: 5px;
+    border-left: 4px solid #667eea;
+}
+
+.history-match strong {
+    color: #667eea;
+}
+
+.user-pick {
+    margin-top: 1rem;
+    padding: 1rem;
+    background: white;
+    border-radius: 5px;
+}
+
+.user-pick-header {
+    font-weight: bold;
+    color: #764ba2;
+    margin-bottom: 0.5rem;
+}
+
+.correct {
+    color: #28a745;
+}
+
+.incorrect {
+    color: #dc3545;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    nav {
+        flex-direction: column;
+        gap: 1rem;
+    }
+    
+    .container {
+        padding: 1rem;
+    }
+    
+    .match-teams {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .vs {
+        padding: 0.5rem 0;
+    }
+    
+    .pick-options {
+        flex-direction: column;
+    }
+}

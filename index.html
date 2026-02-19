@@ -78,6 +78,24 @@
                 </div>
             </div>
 
+            <!-- Submission Tracker -->
+            <div id="submissionTracker" class="section hidden">
+                <h2>Pick Submission Status 📋</h2>
+                <p style="color: #666; margin-bottom: 1rem;">
+                    Track who has submitted their picks for the current round.
+                </p>
+                <div id="submissionList"></div>
+            </div>
+
+            <!-- Pick Trends (shows after 3+ submissions) -->
+            <div id="pickTrends" class="section hidden">
+                <h2>Pick Trends 📊</h2>
+                <p style="color: #666; margin-bottom: 1rem;">
+                    See how the group is leaning (anonymously) - appears once 3+ players have submitted.
+                </p>
+                <div id="pickTrendsContent"></div>
+            </div>
+
             <!-- Admin Controls (only visible to admin) -->
             <div id="adminControls" class="hidden">
                 <div class="admin-section">
@@ -104,6 +122,12 @@
                     </div>
 
                     <div class="enter-scores">
+                        <h2>Reveal All Picks (Before Matches)</h2>
+                        <p style="color: #666; margin-bottom: 1rem;">Show everyone's picks for the current round before the matches start. Great for building anticipation!</p>
+                        <button onclick="revealCurrentRoundPicks()" style="background: linear-gradient(135deg, #1B365D 0%, #2C4A6B 100%);">🔍 Reveal All Picks</button>
+                    </div>
+
+                    <div class="enter-scores" style="margin-top: 2rem;">
                         <h2>Enter Scores for Current Round</h2>
                         <select id="scoreRoundSelect" onchange="loadRoundForScoring()">
                             <option value="">Select Round</option>
@@ -125,23 +149,34 @@
                 <button id="submitPicksBtn" onclick="submitPicks()" class="hidden">Submit My Picks</button>
             </div>
 
+            <!-- Revealed Picks (shown when admin reveals picks) -->
+            <div id="revealedPicks" class="section hidden">
+                <h2>Everyone's Picks Revealed! 👀</h2>
+                <p style="color: #666; margin-bottom: 1rem;">
+                    The admin has revealed everyone's picks before the matches start. May the best predictor win!
+                </p>
+                <div id="revealedPicksContent"></div>
+            </div>
+
             <!-- Leaderboard -->
             <div id="leaderboard" class="section">
                 <h2>Leaderboard</h2>
                 <p style="color: #666; margin-bottom: 1rem;">
                     Live standings across all rounds. The champion will be crowned at the end of the tournament!
                 </p>
-                <table id="leaderboardTable">
-                    <thead>
-                        <tr>
-                            <th>Rank</th>
-                            <th>Player</th>
-                            <th>Points</th>
-                        </tr>
-                    </thead>
-                    <tbody id="leaderboardBody">
-                    </tbody>
-                </table>
+                <div style="overflow-x: auto;">
+                    <table id="leaderboardTable">
+                        <thead id="leaderboardHeader">
+                            <tr>
+                                <th>Rank</th>
+                                <th>Player</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboardBody">
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
             <!-- Round History -->

@@ -78,6 +78,12 @@
                 </div>
             </div>
 
+            <!-- Grand Final Display (shows above everything when active) -->
+            <div id="grandFinalDisplay" class="section hidden" style="background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%); border: 4px solid #2C1B47;">
+                <h2 style="color: #2C1B47;">🏆 GRAND FINAL 🏆</h2>
+                <div id="grandFinalContent"></div>
+            </div>
+
             <!-- Submission Tracker -->
             <div id="submissionTracker" class="section hidden">
                 <h2>Pick Submission Status 📋</h2>
@@ -122,6 +128,32 @@
                     </div>
 
                     <div class="enter-scores">
+                        <h2>🏆 Grand Final Setup</h2>
+                        <p style="color: #666; margin-bottom: 1rem;">Enable Grand Final mode for the final round. The leader gets a +3 spread advantage.</p>
+                        <select id="grandFinalRoundSelect" onchange="loadRoundForGrandFinal()">
+                            <option value="">Select Round for Grand Final</option>
+                        </select>
+                        <div id="grandFinalSetup" class="hidden" style="margin-top: 1rem;">
+                            <label style="display: block; margin-bottom: 0.5rem;"><strong>Leader (gets +3 spread advantage):</strong></label>
+                            <select id="grandFinalLeader" style="width: 100%; padding: 0.5rem; margin-bottom: 1rem; border: 2px solid #e0e0e0; border-radius: 5px;">
+                                <option value="">Select Leader</option>
+                            </select>
+                            
+                            <label style="display: block; margin-bottom: 0.5rem;"><strong>Challenger:</strong></label>
+                            <select id="grandFinalChallenger" style="width: 100%; padding: 0.5rem; margin-bottom: 1rem; border: 2px solid #e0e0e0; border-radius: 5px;">
+                                <option value="">Select Challenger</option>
+                            </select>
+                            
+                            <button onclick="enableGrandFinal()" style="background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%); color: #2C1B47;">Enable Grand Final Mode</button>
+                            
+                            <div id="revealLeaderPicks" class="hidden" style="margin-top: 1rem; padding: 1rem; background: #FFF9E6; border-radius: 8px;">
+                                <p style="margin-bottom: 0.5rem;"><strong>Grand Final Active!</strong></p>
+                                <button onclick="revealLeaderPicksToChallenger()" style="background: linear-gradient(135deg, #1B365D 0%, #2C4A6B 100%);">🔍 Reveal Leader's Picks to Challenger</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="enter-scores" style="margin-top: 2rem;">
                         <h2>Reveal All Picks (Before Matches)</h2>
                         <p style="color: #666; margin-bottom: 1rem;">Show everyone's picks for the current round before the matches start. Great for building anticipation!</p>
                         <button onclick="revealCurrentRoundPicks()" style="background: linear-gradient(135deg, #1B365D 0%, #2C4A6B 100%);">🔍 Reveal All Picks</button>
@@ -136,6 +168,12 @@
                         <button onclick="enterScores()" id="enterScoresBtn" class="hidden">Calculate Results</button>
                     </div>
                 </div>
+            </div>
+
+            <!-- Challenger Sees Leader's Picks (only visible to challenger) -->
+            <div id="challengerNotification" class="section hidden" style="background: linear-gradient(135deg, #FFF9E6 0%, #FFE8CC 100%); border: 3px solid #FFD700;">
+                <h2 style="color: #2C1B47;">⚡ Grand Final Strategy Alert!</h2>
+                <div id="challengerPicksReveal"></div>
             </div>
 
             <!-- Current Round -->

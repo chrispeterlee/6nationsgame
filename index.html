@@ -124,12 +124,34 @@
                             <input type="text" id="match3Away" placeholder="Away Team">
                             <input type="number" id="match3Spread" placeholder="Spread" step="0.5">
                         </div>
+                        
+                        <div style="margin-top: 1.5rem; padding: 1rem; background: #FFF9E6; border-radius: 8px;">
+                            <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer;">
+                                <input type="checkbox" id="isGrandFinal" style="width: 20px; height: 20px; cursor: pointer;">
+                                <span style="font-weight: 600; color: #2C1B47;">🏆 This is the Grand Final round</span>
+                            </label>
+                            <div id="grandFinalPlayersSelect" class="hidden" style="margin-top: 1rem;">
+                                <label style="display: block; margin-bottom: 0.5rem;"><strong>Leader (current points leader):</strong></label>
+                                <select id="createRoundLeader" style="width: 100%; padding: 0.5rem; margin-bottom: 1rem; border: 2px solid #e0e0e0; border-radius: 5px;">
+                                    <option value="">Select Leader</option>
+                                </select>
+                                
+                                <label style="display: block; margin-bottom: 0.5rem;"><strong>Challenger:</strong></label>
+                                <select id="createRoundChallenger" style="width: 100%; padding: 0.5rem; border: 2px solid #e0e0e0; border-radius: 5px;">
+                                    <option value="">Select Challenger</option>
+                                </select>
+                                <p style="font-size: 0.9rem; color: #666; margin-top: 0.5rem;">
+                                    The leader will get a spread advantage equal to their points lead.
+                                </p>
+                            </div>
+                        </div>
+                        
                         <button onclick="createRound()">Create Round</button>
                     </div>
 
                     <div class="enter-scores">
                         <h2>🏆 Grand Final Setup</h2>
-                        <p style="color: #666; margin-bottom: 1rem;">Enable Grand Final mode for the final round. The leader gets a +3 spread advantage.</p>
+                        <p style="color: #666; margin-bottom: 1rem;">Enable Grand Final mode for the final round. The leader gets a spread advantage equal to their points lead.</p>
                         <select id="grandFinalRoundSelect" onchange="loadRoundForGrandFinal()">
                             <option value="">Select Round for Grand Final</option>
                         </select>

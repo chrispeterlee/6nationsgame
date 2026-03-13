@@ -143,18 +143,60 @@ async function createRound() {
         });
     }
     
-    try {
-        await database.ref('rounds/' + roundNumber).set({
-            roundNumber: parseInt(roundNumber),
-            matches: matches,
-            status: 'open',
-            created: Date.now()
-        });
+    const roundData = {
+        roundNumber: parseInt(roundNumber),
+        matches: matches,
+        status: 'open',
+        created: Date.now()
+    };
+    
+    // Check if Grand Final is enabled
+    const isGrandFinal = document.getElementById('isGrandFinal').checked;
+    if (isGrandFinal) {
+        const leaderId = document.getElementById('createRoundLeader').value;
+        const challengerId = document.getElementById('createRoundChallenger').value;
         
-        alert('Round created successfully!');
+        if (!leaderId || !challengerId) {
+            alert('Please select both leader and challenger for Grand Final');
+            return;
+        }
+        
+        if (leaderId === challengerId) {
+            alert('Leader and challenger must be different players!');
+            return;
+        }
+        
+        // Get user data for handicap calculation
+        const leaderSnapshot = await database.ref('users/' + leaderId).once('value');
+        const challengerSnapshot = await database.ref('users/' + challengerId).once('value');
+        
+        const leaderData = leaderSnapshot.val();
+        const challengerData = challengerSnapshot.val();
+        const handicap = (leaderData.totalPoints || 0) - (challengerData.totalPoints || 0);
+        
+        roundData.grandFinal = {
+            leaderId: leaderId,
+            leaderName: leaderData.username,
+            challengerId: challengerId,
+            challengerName: challengerData.username,
+            handicap: handicap,
+            leaderPicksRevealed: false
+        };
+    }
+    
+    try {
+        await database.ref('rounds/' + roundNumber).set(roundData);
+        
+        const msg = isGrandFinal ? 
+            `Grand Final Round ${roundNumber} created! ${roundData.grandFinal.leaderName} vs ${roundData.grandFinal.challengerName} (Handicap: +${roundData.grandFinal.handicap})` :
+            'Round created successfully!';
+        
+        alert(msg);
         
         // Clear inputs
         document.getElementById('roundNumber').value = '';
+        document.getElementById('isGrandFinal').checked = false;
+        document.getElementById('grandFinalPlayersSelect').classList.add('hidden');
         for (let i = 1; i <= 3; i++) {
             document.getElementById(`match${i}Home`).value = '';
             document.getElementById(`match${i}Away`).value = '';
@@ -599,13 +641,16 @@ async function loadRoundSelects() {
         option.textContent = `Round ${round.roundNumber} (${round.status})`;
         historySelect.appendChild(option);
         
-        // Grand Final select - only show open rounds
-        if (isAdmin && round.status === 'open') {
+        // Grand Final select - show all rounds if admin
+        if (isAdmin) {
             const gfOption = document.createElement('option');
             gfOption.value = round.id;
-            gfOption.textContent = `Round ${round.roundNumber}`;
+            gfOption.textContent = `Round ${round.roundNumber} (${round.status})`;
             grandFinalSelect.appendChild(gfOption.cloneNode(true));
-            
+        }
+        
+        // Score select - only show open rounds
+        if (isAdmin && round.status === 'open') {
             const scoreOption = document.createElement('option');
             scoreOption.value = round.id;
             scoreOption.textContent = `Round ${round.roundNumber}`;
@@ -698,6 +743,49 @@ async function loadRoundHistory() {
 // Initialize on load
 document.addEventListener('DOMContentLoaded', () => {
     // Auth state will trigger the appropriate screen
+    
+    // Add event listener for Grand Final checkbox in create round
+    const gfCheckbox = document.getElementById('isGrandFinal');
+    if (gfCheckbox) {
+        gfCheckbox.addEventListener('change', async function() {
+            const gfPlayersDiv = document.getElementById('grandFinalPlayersSelect');
+            if (this.checked) {
+                // Load users for selection
+                const usersRef = database.ref('users');
+                const snapshot = await usersRef.once('value');
+                
+                const leaderSelect = document.getElementById('createRoundLeader');
+                const challengerSelect = document.getElementById('createRoundChallenger');
+                
+                leaderSelect.innerHTML = '<option value="">Select Leader</option>';
+                challengerSelect.innerHTML = '<option value="">Select Challenger</option>';
+                
+                const users = [];
+                snapshot.forEach((childSnapshot) => {
+                    users.push({
+                        id: childSnapshot.key,
+                        ...childSnapshot.val()
+                    });
+                });
+                
+                // Sort by points descending
+                users.sort((a, b) => (b.totalPoints || 0) - (a.totalPoints || 0));
+                
+                users.forEach((user) => {
+                    const option = document.createElement('option');
+                    option.value = user.id;
+                    option.textContent = `${user.username} (${user.totalPoints || 0} pts)`;
+                    
+                    leaderSelect.appendChild(option.cloneNode(true));
+                    challengerSelect.appendChild(option);
+                });
+                
+                gfPlayersDiv.classList.remove('hidden');
+            } else {
+                gfPlayersDiv.classList.add('hidden');
+            }
+        });
+    }
 });
 
 // Admin: Reveal picks for current round

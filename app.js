@@ -424,6 +424,11 @@ async function enterScores() {
     
     const results = {};
     
+    // Check if this is a Grand Final round
+    const isGrandFinal = round.grandFinal ? true : false;
+    const grandFinalLeaderId = isGrandFinal ? round.grandFinal.leaderId : null;
+    const grandFinalHandicap = isGrandFinal ? round.grandFinal.handicap : 0;
+    
     picksSnapshot.forEach((userSnapshot) => {
         const userId = userSnapshot.key;
         const userPicks = userSnapshot.val();
@@ -433,8 +438,14 @@ async function enterScores() {
             const match = round.matches[index];
             const score = scores[index];
             
+            // If this is the Grand Final leader, use handicapped spread
+            let spreadToUse = match.spread;
+            if (isGrandFinal && userId === grandFinalLeaderId) {
+                spreadToUse = match.spread + grandFinalHandicap;
+            }
+            
             // Calculate winner considering spread
-            const homeWithSpread = score.home + match.spread;
+            const homeWithSpread = score.home + spreadToUse;
             const winner = homeWithSpread > score.away ? match.homeTeam : match.awayTeam;
             
             const isCorrect = pick === winner;
@@ -461,8 +472,12 @@ async function enterScores() {
         completed: Date.now()
     });
     
-    // Calculate Grand Final results if applicable
-    await calculateGrandFinalResults(roundId, round, scores);
+    // If Grand Final, mark it as completed
+    if (isGrandFinal) {
+        await roundRef.child('grandFinal').update({
+            completed: true
+        });
+    }
     
     // Update user total points
     for (const userId in results) {
@@ -516,9 +531,14 @@ async function loadLeaderboard() {
     
     if (grandFinalRound && grandFinalRound.grandFinal.completed) {
         const gf = grandFinalRound.grandFinal;
-        const leaderWon = gf.leaderPoints > gf.challengerPoints;
-        const challengerWon = gf.challengerPoints > gf.leaderPoints;
-        const tie = gf.leaderPoints === gf.challengerPoints;
+        
+        // Get the actual scores from results
+        const leaderScore = grandFinalRound.results[gf.leaderId] ? grandFinalRound.results[gf.leaderId].points : 0;
+        const challengerScore = grandFinalRound.results[gf.challengerId] ? grandFinalRound.results[gf.challengerId].points : 0;
+        
+        const leaderWon = leaderScore > challengerScore;
+        const challengerWon = challengerScore > leaderScore;
+        const tie = leaderScore === challengerScore;
         
         grandFinalHTML = `
             <div style="background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%); padding: 2rem; border-radius: 12px; margin-bottom: 2rem; border: 4px solid #2C1B47;">
@@ -531,8 +551,8 @@ async function loadLeaderboard() {
                                 padding: 1.5rem; border-radius: 10px; text-align: center;
                                 border: ${leaderWon ? '4px solid #FFD700' : '2px solid #e0e0e0'};">
                         <div style="font-size: 1.3rem; margin-bottom: 0.5rem;">${gf.leaderName}</div>
-                        <div style="font-size: 3rem; font-weight: bold; margin: 1rem 0;">${gf.leaderPoints}</div>
-                        <div style="font-size: 0.9rem; opacity: 0.9;">Round ${grandFinalRound.roundNumber} picks</div>
+                        <div style="font-size: 3rem; font-weight: bold; margin: 1rem 0;">${leaderScore}</div>
+                        <div style="font-size: 0.9rem; opacity: 0.9;">Round ${grandFinalRound.roundNumber} (with +${gf.handicap} handicap)</div>
                         ${leaderWon ? '<div style="background: #FFD700; color: #2C1B47; padding: 0.5rem 1rem; border-radius: 20px; font-weight: bold; margin-top: 1rem; display: inline-block;">👑 CHAMPION</div>' : ''}
                     </div>
                     <div style="background: ${challengerWon ? 'linear-gradient(135deg, #2C1B47 0%, #4A2C6B 100%)' : 'rgba(255,255,255,0.9)'}; 
@@ -540,13 +560,13 @@ async function loadLeaderboard() {
                                 padding: 1.5rem; border-radius: 10px; text-align: center;
                                 border: ${challengerWon ? '4px solid #FFD700' : '2px solid #e0e0e0'};">
                         <div style="font-size: 1.3rem; margin-bottom: 0.5rem;">${gf.challengerName}</div>
-                        <div style="font-size: 3rem; font-weight: bold; margin: 1rem 0;">${gf.challengerPoints}</div>
-                        <div style="font-size: 0.9rem; opacity: 0.9;">Round ${grandFinalRound.roundNumber} picks</div>
+                        <div style="font-size: 3rem; font-weight: bold; margin: 1rem 0;">${challengerScore}</div>
+                        <div style="font-size: 0.9rem; opacity: 0.9;">Round ${grandFinalRound.roundNumber}</div>
                         ${challengerWon ? '<div style="background: #FFD700; color: #2C1B47; padding: 0.5rem 1rem; border-radius: 20px; font-weight: bold; margin-top: 1rem; display: inline-block;">👑 CHAMPION</div>' : ''}
                     </div>
                 </div>
                 <div style="text-align: center; color: #2C1B47; font-size: 0.95rem;">
-                    ${gf.leaderName} played with a +${gf.handicap} spread advantage
+                    ${gf.leaderName} played with +${gf.handicap} spread advantage. These scores are included in the season totals below.
                 </div>
             </div>
         `;
@@ -1261,13 +1281,59 @@ async function displayGrandFinal() {
     const leaderSubmitted = leaderPicksSnapshot.exists();
     const challengerSubmitted = challengerPicksSnapshot.exists();
     
+    let picksDisplayHTML = '';
+    
+    // If both have submitted, show their picks
+    if (leaderSubmitted && challengerSubmitted) {
+        const leaderPicks = leaderPicksSnapshot.val();
+        const challengerPicks = challengerPicksSnapshot.val();
+        
+        picksDisplayHTML = `
+            <div style="background: rgba(255,255,255,0.95); padding: 1.5rem; border-radius: 10px; margin-top: 1rem;">
+                <h3 style="color: #2C1B47; text-align: center; margin-bottom: 1rem;">The Picks Are In! 👀</h3>
+                <p style="text-align: center; color: #666; margin-bottom: 1.5rem;">
+                    ${gf.challengerName} needs to win all 3 matches to become champion!
+                </p>
+        `;
+        
+        grandFinalRound.matches.forEach((match, index) => {
+            const leaderPick = leaderPicks.picks[index];
+            const challengerPick = challengerPicks.picks[index];
+            
+            picksDisplayHTML += `
+                <div style="background: #f9f9f9; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border-left: 4px solid #4A2C6B;">
+                    <div style="font-weight: bold; color: #2C1B47; margin-bottom: 0.5rem;">
+                        Match ${index + 1}: ${match.homeTeam} vs ${match.awayTeam}
+                    </div>
+                    <div style="color: #666; font-size: 0.9rem; margin-bottom: 0.75rem;">
+                        Spread: ${match.spread > 0 ? '+' : ''}${match.spread}
+                        ${gf.leaderName} gets: ${(match.spread + gf.handicap) > 0 ? '+' : ''}${match.spread + gf.handicap}
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div style="padding: 0.75rem; background: linear-gradient(135deg, #f0e6ff 0%, #e6d9ff 100%); border-radius: 5px; border: 2px solid #4A2C6B;">
+                            <div style="font-size: 0.85rem; color: #666; margin-bottom: 0.25rem;">${gf.leaderName}</div>
+                            <div style="font-weight: bold; color: #2C1B47;">${leaderPick}</div>
+                        </div>
+                        <div style="padding: 0.75rem; background: linear-gradient(135deg, #ffe6e6 0%, #ffd9d9 100%); border-radius: 5px; border: 2px solid #dc3545;">
+                            <div style="font-size: 0.85rem; color: #666; margin-bottom: 0.25rem;">${gf.challengerName}</div>
+                            <div style="font-weight: bold; color: #2C1B47;">${challengerPick}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        
+        picksDisplayHTML += '</div>';
+    }
+    
     contentDiv.innerHTML = `
         <div style="background: rgba(255,255,255,0.9); padding: 1.5rem; border-radius: 10px; margin-bottom: 1rem;">
             <h3 style="color: #2C1B47; text-align: center; font-size: 1.5rem; margin-bottom: 1rem;">
                 ${gf.leaderName} vs ${gf.challengerName}
             </h3>
             <p style="color: #666; text-align: center; margin-bottom: 1rem;">
-                ${gf.leaderName} gets a +${gf.handicap} spread advantage (based on ${gf.handicap} point lead)
+                ${gf.leaderName} gets a +${gf.handicap} spread advantage (based on ${gf.handicap} point lead)<br>
+                <strong>${gf.challengerName} must win all 3 matches to become champion!</strong>
             </p>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
                 <div style="text-align: center; padding: 1rem; background: ${leaderSubmitted ? '#d4edda' : '#fff3cd'}; border-radius: 8px;">
@@ -1280,12 +1346,13 @@ async function displayGrandFinal() {
                 </div>
             </div>
         </div>
+        ${picksDisplayHTML}
     `;
     
     displayDiv.classList.remove('hidden');
     
-    // Show leader's picks to challenger if revealed
-    if (gf.leaderPicksRevealed && currentUser.uid === gf.challengerId && leaderSubmitted) {
+    // Show leader's picks to challenger if revealed (and challenger hasn't submitted yet)
+    if (gf.leaderPicksRevealed && currentUser.uid === gf.challengerId && leaderSubmitted && !challengerSubmitted) {
         await showLeaderPicksToChallenger(grandFinalRound, grandFinalRoundId, leaderPicksSnapshot.val());
     }
 }

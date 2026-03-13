@@ -310,6 +310,15 @@ async function submitPicks() {
             submitted: Date.now()
         });
         
+        // Check if this is a Grand Final round and user is the leader
+        if (currentRoundData.grandFinal && currentUser.uid === currentRoundData.grandFinal.leaderId) {
+            // Auto-reveal leader's picks to challenger
+            await database.ref(`rounds/${currentRoundData.id}/grandFinal`).update({
+                leaderPicksRevealed: true,
+                leaderPicksRevealedAt: Date.now()
+            });
+        }
+        
         alert('Picks submitted successfully!');
         loadCurrentRound();
     } catch (error) {
@@ -410,6 +419,9 @@ async function enterScores() {
         completed: Date.now()
     });
     
+    // Calculate Grand Final results if applicable
+    await calculateGrandFinalResults(roundId, round, scores);
+    
     // Update user total points
     for (const userId in results) {
         const userRef = database.ref('users/' + userId);
@@ -435,6 +447,7 @@ async function loadLeaderboard() {
     const roundsRef = database.ref('rounds');
     const roundsSnapshot = await roundsRef.once('value');
     const completedRounds = [];
+    let grandFinalRound = null;
     
     roundsSnapshot.forEach((childSnapshot) => {
         const round = childSnapshot.val();
@@ -442,13 +455,60 @@ async function loadLeaderboard() {
             completedRounds.push({
                 id: childSnapshot.key,
                 roundNumber: round.roundNumber,
-                results: round.results
+                results: round.results,
+                grandFinal: round.grandFinal
             });
+            
+            if (round.grandFinal && round.grandFinal.completed) {
+                grandFinalRound = round;
+            }
         }
     });
     
     // Sort rounds by round number
     completedRounds.sort((a, b) => a.roundNumber - b.roundNumber);
+    
+    // Show Grand Final results if exists
+    const leaderboardDiv = document.getElementById('leaderboard');
+    let grandFinalHTML = '';
+    
+    if (grandFinalRound && grandFinalRound.grandFinal.completed) {
+        const gf = grandFinalRound.grandFinal;
+        const leaderWon = gf.leaderPoints > gf.challengerPoints;
+        const challengerWon = gf.challengerPoints > gf.leaderPoints;
+        const tie = gf.leaderPoints === gf.challengerPoints;
+        
+        grandFinalHTML = `
+            <div style="background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%); padding: 2rem; border-radius: 12px; margin-bottom: 2rem; border: 4px solid #2C1B47;">
+                <h3 style="color: #2C1B47; text-align: center; font-size: 1.8rem; margin-bottom: 1.5rem;">
+                    🏆 GRAND FINAL RESULT 🏆
+                </h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 1.5rem;">
+                    <div style="background: ${leaderWon ? 'linear-gradient(135deg, #2C1B47 0%, #4A2C6B 100%)' : 'rgba(255,255,255,0.9)'}; 
+                                color: ${leaderWon ? 'white' : '#2C1B47'}; 
+                                padding: 1.5rem; border-radius: 10px; text-align: center;
+                                border: ${leaderWon ? '4px solid #FFD700' : '2px solid #e0e0e0'};">
+                        <div style="font-size: 1.3rem; margin-bottom: 0.5rem;">${gf.leaderName}</div>
+                        <div style="font-size: 3rem; font-weight: bold; margin: 1rem 0;">${gf.leaderPoints}</div>
+                        <div style="font-size: 0.9rem; opacity: 0.9;">Round ${grandFinalRound.roundNumber} picks</div>
+                        ${leaderWon ? '<div style="background: #FFD700; color: #2C1B47; padding: 0.5rem 1rem; border-radius: 20px; font-weight: bold; margin-top: 1rem; display: inline-block;">👑 CHAMPION</div>' : ''}
+                    </div>
+                    <div style="background: ${challengerWon ? 'linear-gradient(135deg, #2C1B47 0%, #4A2C6B 100%)' : 'rgba(255,255,255,0.9)'}; 
+                                color: ${challengerWon ? 'white' : '#2C1B47'}; 
+                                padding: 1.5rem; border-radius: 10px; text-align: center;
+                                border: ${challengerWon ? '4px solid #FFD700' : '2px solid #e0e0e0'};">
+                        <div style="font-size: 1.3rem; margin-bottom: 0.5rem;">${gf.challengerName}</div>
+                        <div style="font-size: 3rem; font-weight: bold; margin: 1rem 0;">${gf.challengerPoints}</div>
+                        <div style="font-size: 0.9rem; opacity: 0.9;">Round ${grandFinalRound.roundNumber} picks</div>
+                        ${challengerWon ? '<div style="background: #FFD700; color: #2C1B47; padding: 0.5rem 1rem; border-radius: 20px; font-weight: bold; margin-top: 1rem; display: inline-block;">👑 CHAMPION</div>' : ''}
+                    </div>
+                </div>
+                <div style="text-align: center; color: #2C1B47; font-size: 0.95rem;">
+                    ${gf.leaderName} played with a +${gf.handicap} spread advantage
+                </div>
+            </div>
+        `;
+    }
     
     const users = [];
     snapshot.forEach((childSnapshot) => {
@@ -483,7 +543,7 @@ async function loadLeaderboard() {
     `;
     
     const tbody = document.getElementById('leaderboardBody');
-    tbody.innerHTML = '';
+    tbody.innerHTML = grandFinalHTML;
     
     let currentRank = 1;
     let previousPoints = null;
@@ -517,9 +577,11 @@ async function loadRoundSelects() {
     
     const historySelect = document.getElementById('historyRoundSelect');
     const scoreSelect = document.getElementById('scoreRoundSelect');
+    const grandFinalSelect = document.getElementById('grandFinalRoundSelect');
     
     historySelect.innerHTML = '<option value="">Select a round</option>';
     scoreSelect.innerHTML = '<option value="">Select Round</option>';
+    grandFinalSelect.innerHTML = '<option value="">Select Round for Grand Final</option>';
     
     const rounds = [];
     snapshot.forEach((childSnapshot) => {
@@ -537,7 +599,13 @@ async function loadRoundSelects() {
         option.textContent = `Round ${round.roundNumber} (${round.status})`;
         historySelect.appendChild(option);
         
+        // Grand Final select - only show open rounds
         if (isAdmin && round.status === 'open') {
+            const gfOption = document.createElement('option');
+            gfOption.value = round.id;
+            gfOption.textContent = `Round ${round.roundNumber}`;
+            grandFinalSelect.appendChild(gfOption.cloneNode(true));
+            
             const scoreOption = document.createElement('option');
             scoreOption.value = round.id;
             scoreOption.textContent = `Round ${round.roundNumber}`;
@@ -941,5 +1009,317 @@ async function loadPickTrends(round) {
     
     trendsDiv.classList.remove('hidden');
 }
+
+// Grand Final: Load round for setup
+async function loadRoundForGrandFinal() {
+    const roundId = document.getElementById('grandFinalRoundSelect').value;
+    if (!roundId) {
+        document.getElementById('grandFinalSetup').classList.add('hidden');
+        return;
+    }
+    
+    // Load all users to populate selects
+    const usersRef = database.ref('users');
+    const snapshot = await usersRef.once('value');
+    
+    const leaderSelect = document.getElementById('grandFinalLeader');
+    const challengerSelect = document.getElementById('grandFinalChallenger');
+    
+    leaderSelect.innerHTML = '<option value="">Select Leader</option>';
+    challengerSelect.innerHTML = '<option value="">Select Challenger</option>';
+    
+    snapshot.forEach((childSnapshot) => {
+        const user = childSnapshot.val();
+        const option = document.createElement('option');
+        option.value = childSnapshot.key;
+        option.textContent = user.username;
+        
+        leaderSelect.appendChild(option.cloneNode(true));
+        challengerSelect.appendChild(option);
+    });
+    
+    document.getElementById('grandFinalSetup').classList.remove('hidden');
+    
+    // Check if grand final already enabled for this round
+    const roundRef = database.ref('rounds/' + roundId);
+    const roundSnapshot = await roundRef.once('value');
+    const round = roundSnapshot.val();
+    
+    if (round.grandFinal) {
+        leaderSelect.value = round.grandFinal.leaderId;
+        challengerSelect.value = round.grandFinal.challengerId;
+        document.getElementById('revealLeaderPicks').classList.remove('hidden');
+    }
+}
+
+// Grand Final: Enable mode
+async function enableGrandFinal() {
+    const roundId = document.getElementById('grandFinalRoundSelect').value;
+    const leaderId = document.getElementById('grandFinalLeader').value;
+    const challengerId = document.getElementById('grandFinalChallenger').value;
+    
+    if (!roundId || !leaderId || !challengerId) {
+        alert('Please select both a leader and challenger!');
+        return;
+    }
+    
+    if (leaderId === challengerId) {
+        alert('Leader and challenger must be different players!');
+        return;
+    }
+    
+    // Get user names and current points
+    const leaderSnapshot = await database.ref('users/' + leaderId).once('value');
+    const challengerSnapshot = await database.ref('users/' + challengerId).once('value');
+    
+    const leaderData = leaderSnapshot.val();
+    const challengerData = challengerSnapshot.val();
+    
+    const leaderName = leaderData.username;
+    const challengerName = challengerData.username;
+    
+    // Calculate handicap based on points difference
+    const leaderPoints = leaderData.totalPoints || 0;
+    const challengerPoints = challengerData.totalPoints || 0;
+    const handicap = leaderPoints - challengerPoints;
+    
+    if (handicap <= 0) {
+        alert('Warning: Leader does not have more points than challenger. Grand Final may not make sense.');
+    }
+    
+    // Enable grand final mode for this round
+    await database.ref('rounds/' + roundId).update({
+        grandFinal: {
+            leaderId: leaderId,
+            leaderName: leaderName,
+            challengerId: challengerId,
+            challengerName: challengerName,
+            handicap: handicap,
+            leaderPicksRevealed: false
+        }
+    });
+    
+    alert(`Grand Final enabled! ${leaderName} (${leaderPoints} pts) vs ${challengerName} (${challengerPoints} pts)\nHandicap: +${handicap} spread advantage for ${leaderName}`);
+    document.getElementById('revealLeaderPicks').classList.remove('hidden');
+    loadCurrentRound();
+}
+
+// Grand Final: Reveal leader's picks to challenger
+async function revealLeaderPicksToChallenger() {
+    const roundId = document.getElementById('grandFinalRoundSelect').value;
+    if (!roundId) return;
+    
+    const roundRef = database.ref('rounds/' + roundId);
+    const roundSnapshot = await roundRef.once('value');
+    const round = roundSnapshot.val();
+    
+    if (!round.grandFinal) {
+        alert('Grand Final not enabled for this round!');
+        return;
+    }
+    
+    // Check if leader has submitted picks
+    const leaderPicksRef = database.ref(`picks/${roundId}/${round.grandFinal.leaderId}`);
+    const leaderPicksSnapshot = await leaderPicksRef.once('value');
+    
+    if (!leaderPicksSnapshot.exists()) {
+        alert('Leader has not submitted picks yet!');
+        return;
+    }
+    
+    // Mark leader picks as revealed
+    await roundRef.child('grandFinal').update({
+        leaderPicksRevealed: true,
+        leaderPicksRevealedAt: Date.now()
+    });
+    
+    alert(`${round.grandFinal.leaderName}'s picks have been revealed to ${round.grandFinal.challengerName}!`);
+    loadCurrentRound();
+}
+
+// Grand Final: Display for all users
+async function displayGrandFinal() {
+    const roundsRef = database.ref('rounds').orderByChild('status').equalTo('open');
+    const snapshot = await roundsRef.once('value');
+    
+    let grandFinalRound = null;
+    let grandFinalRoundId = null;
+    
+    snapshot.forEach((childSnapshot) => {
+        const round = childSnapshot.val();
+        if (round.grandFinal) {
+            grandFinalRound = round;
+            grandFinalRoundId = childSnapshot.key;
+        }
+    });
+    
+    const displayDiv = document.getElementById('grandFinalDisplay');
+    const contentDiv = document.getElementById('grandFinalContent');
+    
+    if (!grandFinalRound) {
+        displayDiv.classList.add('hidden');
+        return;
+    }
+    
+    const gf = grandFinalRound.grandFinal;
+    
+    // Check if both have submitted
+    const leaderPicksRef = database.ref(`picks/${grandFinalRoundId}/${gf.leaderId}`);
+    const challengerPicksRef = database.ref(`picks/${grandFinalRoundId}/${gf.challengerId}`);
+    
+    const leaderPicksSnapshot = await leaderPicksRef.once('value');
+    const challengerPicksSnapshot = await challengerPicksRef.once('value');
+    
+    const leaderSubmitted = leaderPicksSnapshot.exists();
+    const challengerSubmitted = challengerPicksSnapshot.exists();
+    
+    contentDiv.innerHTML = `
+        <div style="background: rgba(255,255,255,0.9); padding: 1.5rem; border-radius: 10px; margin-bottom: 1rem;">
+            <h3 style="color: #2C1B47; text-align: center; font-size: 1.5rem; margin-bottom: 1rem;">
+                ${gf.leaderName} vs ${gf.challengerName}
+            </h3>
+            <p style="color: #666; text-align: center; margin-bottom: 1rem;">
+                ${gf.leaderName} gets a +${gf.handicap} spread advantage (based on ${gf.handicap} point lead)
+            </p>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div style="text-align: center; padding: 1rem; background: ${leaderSubmitted ? '#d4edda' : '#fff3cd'}; border-radius: 8px;">
+                    <strong>${gf.leaderName}</strong><br>
+                    ${leaderSubmitted ? '✅ Picks Submitted' : '⏳ Waiting for picks...'}
+                </div>
+                <div style="text-align: center; padding: 1rem; background: ${challengerSubmitted ? '#d4edda' : '#fff3cd'}; border-radius: 8px;">
+                    <strong>${gf.challengerName}</strong><br>
+                    ${challengerSubmitted ? '✅ Picks Submitted' : '⏳ Waiting for picks...'}
+                </div>
+            </div>
+        </div>
+    `;
+    
+    displayDiv.classList.remove('hidden');
+    
+    // Show leader's picks to challenger if revealed
+    if (gf.leaderPicksRevealed && currentUser.uid === gf.challengerId && leaderSubmitted) {
+        await showLeaderPicksToChallenger(grandFinalRound, grandFinalRoundId, leaderPicksSnapshot.val());
+    }
+}
+
+// Grand Final: Show leader's picks to challenger
+async function showLeaderPicksToChallenger(round, roundId, leaderPicks) {
+    const notificationDiv = document.getElementById('challengerNotification');
+    const contentDiv = document.getElementById('challengerPicksReveal');
+    
+    const gf = round.grandFinal;
+    
+    contentDiv.innerHTML = `
+        <p style="margin-bottom: 1rem; color: #2C1B47; font-size: 1.1rem;">
+            <strong>${gf.leaderName}'s picks have been revealed to you!</strong> Remember, ${gf.leaderName} gets a +3 spread advantage.
+            Going opposite neutralizes their advantage.
+        </p>
+    `;
+    
+    round.matches.forEach((match, index) => {
+        const leaderPick = leaderPicks.picks[index];
+        const isConfidence = leaderPicks.confidencePick === index;
+        const oppositePick = leaderPick === match.homeTeam ? match.awayTeam : match.homeTeam;
+        
+        const matchDiv = document.createElement('div');
+        matchDiv.style.cssText = 'background: white; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border: 2px solid #FFD700;';
+        matchDiv.innerHTML = `
+            <div style="font-weight: bold; color: #4A2C6B; margin-bottom: 0.5rem;">
+                Match ${index + 1}: ${match.homeTeam} vs ${match.awayTeam}
+            </div>
+            <div style="color: #1B365D; margin-bottom: 0.5rem;">
+                Spread: ${match.spread > 0 ? '+' : ''}${match.spread} → ${gf.leaderName} gets: ${(match.spread + gf.handicap) > 0 ? '+' : ''}${match.spread + gf.handicap}
+            </div>
+            <div style="padding: 0.75rem; background: linear-gradient(135deg, #f0e6ff 0%, #e6d9ff 100%); border-radius: 5px; margin-bottom: 0.5rem;">
+                <strong>${gf.leaderName} picked:</strong> ${leaderPick} ${isConfidence ? '⭐ (Confidence)' : ''}
+            </div>
+            <div style="padding: 0.75rem; background: #e8f4f8; border-radius: 5px;">
+                <strong>💡 Opposite pick:</strong> ${oppositePick} ${isConfidence ? '⭐ (Confidence)' : ''}
+            </div>
+        `;
+        contentDiv.appendChild(matchDiv);
+    });
+    
+    notificationDiv.classList.remove('hidden');
+}
+
+// Update loadCurrentRound to check for Grand Final
+const originalLoadCurrentRound = loadCurrentRound;
+loadCurrentRound = async function() {
+    await originalLoadCurrentRound();
+    await displayGrandFinal();
+};
+
+// Grand Final: Calculate results when entering scores
+async function calculateGrandFinalResults(roundId, round, scores) {
+    if (!round.grandFinal) return;
+    
+    const gf = round.grandFinal;
+    
+    // Get picks
+    const leaderPicksRef = database.ref(`picks/${roundId}/${gf.leaderId}`);
+    const challengerPicksRef = database.ref(`picks/${roundId}/${gf.challengerId}`);
+    
+    const leaderPicksSnapshot = await leaderPicksRef.once('value');
+    const challengerPicksSnapshot = await challengerPicksRef.once('value');
+    
+    if (!leaderPicksSnapshot.exists() || !challengerPicksSnapshot.exists()) {
+        return; // Can't calculate without both picks
+    }
+    
+    const leaderPicks = leaderPicksSnapshot.val();
+    const challengerPicks = challengerPicksSnapshot.val();
+    
+    let leaderPoints = 0;
+    let challengerPoints = 0;
+    
+    const matchResults = [];
+    
+    round.matches.forEach((match, index) => {
+        const score = scores[index];
+        
+        // Normal calculation (for challenger and regular leaderboard)
+        const homeWithSpread = score.home + match.spread;
+        const normalWinner = homeWithSpread > score.away ? match.homeTeam : match.awayTeam;
+        
+        // Leader's calculation (with +3 handicap on spread)
+        const leaderAdjustedSpread = match.spread + gf.handicap;
+        const homeWithLeaderSpread = score.home + leaderAdjustedSpread;
+        const leaderWinner = homeWithLeaderSpread > score.away ? match.homeTeam : match.awayTeam;
+        
+        const leaderPick = leaderPicks.picks[index];
+        const challengerPick = challengerPicks.picks[index];
+        const isLeaderConfidence = leaderPicks.confidencePick === index;
+        const isChallengerConfidence = challengerPicks.confidencePick === index;
+        
+        const leaderCorrect = leaderPick === leaderWinner;
+        const challengerCorrect = challengerPick === normalWinner;
+        
+        const leaderMatchPoints = leaderCorrect ? (isLeaderConfidence ? 2 : 1) : 0;
+        const challengerMatchPoints = challengerCorrect ? (isChallengerConfidence ? 2 : 1) : 0;
+        
+        leaderPoints += leaderMatchPoints;
+        challengerPoints += challengerMatchPoints;
+        
+        matchResults.push({
+            leaderWinner: leaderWinner,
+            normalWinner: normalWinner,
+            leaderCorrect: leaderCorrect,
+            challengerCorrect: challengerCorrect,
+            leaderMatchPoints: leaderMatchPoints,
+            challengerMatchPoints: challengerMatchPoints
+        });
+    });
+    
+    // Store Grand Final results
+    await database.ref(`rounds/${roundId}/grandFinal`).update({
+        leaderPoints: leaderPoints,
+        challengerPoints: challengerPoints,
+        matchResults: matchResults,
+        completed: true,
+        winner: leaderPoints > challengerPoints ? gf.leaderName : (challengerPoints > leaderPoints ? gf.challengerName : 'Tie')
+    });
+}
+
 
 
